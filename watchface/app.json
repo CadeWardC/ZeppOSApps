@@ -1,0 +1,29 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1096202,
+    "appName": "Daily Face",
+    "appType": "watchface",
+    "version": { "code": 1, "name": "1.0.0" },
+    "icon": "preview.png",
+    "vender": "CadeWardC",
+    "description": "Time, date, battery and weather, with three slots you can fill from the watch",
+    "_pikeCompatibled": 1
+  },
+  "permissions": [],
+  "runtime": {
+    "apiVersion": { "compatible": "2.0", "target": "2.0", "minVersion": "2.0" }
+  },
+  "debug": false,
+  "targets": {
+    "bipmax": {
+      "module": {
+        "watchface": { "path": "watchface/index", "main": 1, "editable": 1, "lockscreen": 1 }
+      },
+      "platforms": [{ "st": "s", "sr": "w432", "dw": 432 }],
+      "designWidth": 432
+    }
+  },
+  "i18n": { "en-US": { "appName": "Daily Face" } },
+  "defaultLanguage": "en-US"
+}

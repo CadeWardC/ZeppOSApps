@@ -1,1 +1,44 @@
-# ZeppOSApps
+# Zepp OS apps for the Amazfit Bip Max
+
+- **`timers-app/`** – Timers. Run up to 10 at once, each showing the time it will finish.
+- **`watchface/`** – Daily Face. Time, date, battery and weather, plus three slots you can fill later.
+
+![Simulated screens](docs/screens.png)
+
+*These are drawn by a stand-in on a computer, not photos of a watch, so fonts may differ slightly.*
+
+## Put them on your watch
+
+You need a computer with [Node.js](https://nodejs.org) 22.15 or newer, and the watch paired with the Zepp app on your phone.
+
+1. **Turn on developer mode.** In the Zepp app, open Profile > Settings > About and tap the Zepp icon 7 times.
+2. **Set up the computer** (first time only), in this folder:
+   ```sh
+   npm install
+   npm run login
+   ```
+   Sign in with your Zepp account.
+3. **Get a QR code** for each one:
+   ```sh
+   npm run install:face
+   npm run install:app
+   ```
+4. **Scan it.** In the Zepp app, go to Profile > your watch > Developer Mode > Scan.
+
+## Add things to the watch face
+
+**On the watch:** long-press the face, tap the pencil, then tap one of the three bottom slots. Choose from steps, heart rate, calories, distance, sleep, stress, blood oxygen, humidity, UV, sunrise, sunset or next alarm.
+
+**In the code:**
+- A new choice for the slots: add a line to `choices()` in `watchface/watchface/parts/slots.js`, and an icon in `tools/make_assets.py`.
+- A new fixed item: add a file in `watchface/watchface/parts/` and call it from `watchface/watchface/index.js`.
+
+## Working on it
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs the timer logic and the real screens against a fake watch |
+| `npm run build` | Builds both into their `dist/` folders |
+| `python3 tools/make_assets.py [font folder]` | Redraws all images (needs Pillow and the Inter font) |
+
+The `appId` values in each `app.json` are placeholders. To publish in the Zepp store, replace them with IDs from the Zepp developer console.

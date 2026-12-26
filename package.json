@@ -1,0 +1,17 @@
+{
+  "name": "zeppos-apps",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "npm run build:app && npm run build:face",
+    "build:app": "cd timers-app && zeus build",
+    "build:face": "cd watchface && zeus build",
+    "install:app": "cd timers-app && zeus preview",
+    "install:face": "cd watchface && zeus preview",
+    "login": "zeus login"
+  },
+  "devDependencies": {
+    "@zeppos/zeus-cli": "^1.10.3"
+  }
+}
