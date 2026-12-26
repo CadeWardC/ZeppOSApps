@@ -3,3 +3,4 @@ dist/
 .zeus/
 *.zab
 *.zpk
+!install/*.zpk
