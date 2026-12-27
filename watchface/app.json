@@ -4,7 +4,7 @@
     "appId": 1096202,
     "appName": "Daily Face",
     "appType": "watchface",
-    "version": { "code": 1, "name": "1.0.0" },
+    "version": { "code": 2, "name": "1.0.1" },
     "icon": "preview.png",
     "vender": "CadeWardC",
     "description": "Time, date, battery and weather, with three slots you can fill from the watch",

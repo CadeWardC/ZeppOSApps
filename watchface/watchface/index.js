@@ -10,16 +10,25 @@ import { drawWeather } from './parts/weather'
 // With no slots in use, everything moves down so the face stays centred.
 const SHIFT_WHEN_EMPTY = 56
 
+// If one part fails, log it and carry on, so the rest of the face still shows.
+function draw(name, part, dy) {
+  try {
+    return part(dy)
+  } catch (e) {
+    console.log(`could not draw ${name}: ${e}`)
+  }
+}
+
 WatchFace({
   onInit() {},
 
   build() {
-    const slotsInUse = drawSlots()
+    const slotsInUse = draw('slots', drawSlots)
     const dy = slotsInUse ? 0 : SHIFT_WHEN_EMPTY
-    drawBattery(dy)
-    drawDate(dy)
-    drawTime(dy)
-    drawWeather(dy)
+    draw('battery', drawBattery, dy)
+    draw('date', drawDate, dy)
+    draw('time', drawTime, dy)
+    draw('weather', drawWeather, dy)
   },
 
   onDestroy() {},

@@ -1,3 +1,4 @@
+import * as hmUI from '@zos/ui'
 import { digits, normalOnly, numbered, openOnTap } from './common'
 
 const Y = 282

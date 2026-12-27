@@ -1,3 +1,4 @@
+import * as hmUI from '@zos/ui'
 // A set of digit images, 0-9, such as images/small/0.png.
 export function digits(set) {
   return Array.from({ length: 10 }, (_, i) => `images/${set}/${i}.png`)

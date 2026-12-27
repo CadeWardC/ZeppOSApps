@@ -1,3 +1,4 @@
+import * as hmUI from '@zos/ui'
 import { digits, normalAndAod, numbered } from './common'
 
 // "SAT 26 DEC": 84 px weekday, two 22 px digits, 84 px month.

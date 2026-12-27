@@ -197,6 +197,16 @@ test('watch face: slots start empty and can be filled', async () => {
   assert.deepEqual(slotWidgets().map((w) => w.o.type), ['STEP', 'HEART'])
 })
 
+test('watch face: every part draws without an error', async () => {
+  const log = mock.method(console, 'log', () => {})
+  watch.editSlots = { 101: 'STEP' }
+  await openFace()
+  log.mock.restore()
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), [])
+  const types = new Set(watch.widgets.map((w) => w.type))
+  for (const t of ['IMG_TIME', 'IMG_DATE', 'IMG_WEEK', 'IMG_LEVEL', 'TEXT_IMG']) assert.ok(types.has(t), t)
+})
+
 test('watch face: every image it uses exists', async () => {
   const { existsSync } = await import('node:fs')
   watch.editSlots = { 101: 'STEP', 102: 'SUN_RISE', 103: 'SPO2' }

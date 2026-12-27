@@ -1,4 +1,5 @@
 // Three slots you fill from the watch: long-press the face, then Customise.
+import * as hmUI from '@zos/ui'
 import { digits, normalOnly, openOnTap } from './common'
 
 const SLOT_W = 108

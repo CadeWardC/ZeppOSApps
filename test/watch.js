@@ -1,5 +1,7 @@
 // A stand-in for the watch, so the real pages can run in Node.
 // It records what the code asks for: widgets, alarms, page changes, buzzes.
+// There is deliberately no global hmUI: from API 2.0 the watch only offers it as
+// an import from '@zos/ui', and using the global leaves the screen black.
 import { registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
@@ -45,6 +47,8 @@ const modules = {
     createWidget,
     deleteWidget: (w) => watch.widgets.splice(watch.widgets.indexOf(w), 1),
     widget: any, align: any, text_style: any, prop: any,
+    data_type: any, edit_type: any,
+    show_level: { ONLY_NORMAL: 1, ONLY_AOD: 2, ONLY_EDIT: 4 },
     setStatusBarVisible() {},
   },
   '@zos/router': {
@@ -100,12 +104,6 @@ registerHooks({
 
 const app = { _options: { globalData: { rev: 0 } } }
 globalThis.getApp = () => app
-globalThis.hmUI = {
-  createWidget, widget: any, align: any, prop: any,
-  data_type: any, edit_type: any,
-  show_level: { ONLY_NORMAL: 1, ONLY_AOD: 2, ONLY_EDIT: 4 },
-}
-
 export function reset() {
   Object.assign(watch, {
     widgets: [], alarms: new Map(), storage: {}, nav: [], toasts: [], buzzes: 0,

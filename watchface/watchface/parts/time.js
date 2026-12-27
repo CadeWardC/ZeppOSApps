@@ -1,3 +1,4 @@
+import * as hmUI from '@zos/ui'
 import { digits, normalOnly } from './common'
 
 // Digit images are 90 px wide and the colon 36 px: 4 * 90 + 36 = 396.

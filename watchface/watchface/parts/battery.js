@@ -1,3 +1,4 @@
+import * as hmUI from '@zos/ui'
 import { digits, normalOnly, numbered } from './common'
 
 const X = 158
