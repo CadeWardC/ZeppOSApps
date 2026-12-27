@@ -1,7 +1,7 @@
 # Zepp OS apps for the Amazfit Bip Max
 
 - **`timers-app/`** – Timers. Run up to 10 at once, each showing the time it will finish.
-- **`watchface/`** – Daily Face. A digital face with weather, heart rate, step and calorie goals, three tiles you can change, and a button for Timers.
+- **`watchface/`** – Daily Face. A digital face with weather, heart rate, a step goal, two tiles you can change, and a button for Timers.
 
 ![Simulated screens](docs/screens.png)
 
@@ -27,7 +27,7 @@ You need a computer with [Node.js](https://nodejs.org) 22.15 or newer, and the w
 
 ## Add things to the watch face
 
-**On the watch:** long-press the face, tap the pencil, then tap one of the three tiles. Choose from steps, heart rate, calories, distance, sleep, stress, blood oxygen, humidity, UV, sunrise, sunset or next alarm.
+**On the watch:** long-press the face, tap the pencil, then tap the sleep or sunrise tile. Choose from steps, heart rate, calories, distance, sleep, stress, blood oxygen, humidity, UV, sunrise, sunset or next alarm.
 
 **In the code:**
 - A new choice for the tiles: add a line to `choices()` in `watchface/watchface/parts/slots.js`, and an icon in `tools/make_assets.py`.

@@ -2,7 +2,7 @@
 import * as hmUI from '@zos/ui'
 import { digits, normalAndAod, numbered } from './common'
 
-const Y = 64
+const Y = 62
 
 export function drawDate() {
   const week = numbered('week', 1, 7)

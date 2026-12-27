@@ -4,7 +4,7 @@ import { digits, normalOnly } from './common'
 
 // Digit images are 80 px wide and the colon 30 px: 4 * 80 + 30 = 350.
 const X = 12
-const Y = 106
+const Y = 104
 const SIDE_X = X + 350 + 8
 
 function clock(set, show_level, extra) {

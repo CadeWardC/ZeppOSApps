@@ -281,13 +281,12 @@ def make_face():
         a = Icon(18, 24); a.poly(pts, c); out(a.done(), f"{name}.png")
     out(Image.new("RGBA", (8, 8), (0, 0, 0, 0)), "tap.png")
 
-    # Goal bars: ten segments, with 0 to 10 of them lit.
-    for name, c in (("steps", GREEN), ("calories", ORANGE)):
-        for lit in range(11):
-            b = Icon(168, 8)
-            for k in range(10):
-                b.rect(k * 17, 0, k * 17 + 15, 8, c if k < lit else TRACK, 2)
-            out(b.done(), f"bar_{name}/{lit}.png")
+    # Step goal bar: ten segments, with 0 to 10 of them lit.
+    for lit in range(11):
+        b = Icon(208, 12)
+        for k in range(10):
+            b.rect(k * 21, 0, k * 21 + 19, 12, GREEN if k < lit else TRACK, 3)
+        out(b.done(), f"bar_steps/{lit}.png")
     for name in ("humidity", "uv"):
         out(slot_icon(name).resize((26, 26), Image.LANCZOS), f"{name}.png")
 
@@ -302,9 +301,9 @@ def make_face():
         if name != "empty":
             out(icon, f"icon/{name}.png")
         p = Icon(w, h, PANEL, 20).done()
-        p.alpha_composite(icon, ((w - 36) // 2, 3 if value else 18))
+        p.alpha_composite(icon, ((w - 36) // 2, 5 if value else 21))
         if value:
-            p.alpha_composite(glyph(value, small, w, 32, WHITE), (0, 37))
+            p.alpha_composite(glyph(value, small, w, 32, WHITE), (0, 41))
         out(p, f"preview/{name}.png")
     for name, c in (("selected", AMBER), ("unselected", GREY)):
         f = Icon(w, h, c, 22)
@@ -315,15 +314,15 @@ def make_face():
     make_face_pictures(out)
 
 
-SLOT_W, SLOT_H = 128, 72
-SLOT_BOXES = [(x, 370, x + SLOT_W, 370 + SLOT_H) for x in (16, 152, 288)]
+SLOT_W, SLOT_H = 128, 78
+SLOT_BOXES = [(x, 358, x + SLOT_W, 358 + SLOT_H) for x in (152, 288)]
 
 
 def compose(slots):
     """A still picture of the face, using Zepp's standard sample data."""
     img = Icon(432, 514, (0, 0, 0))
-    img.rect(16, 298, 212, 364, PANEL, 20)
-    img.rect(220, 298, 416, 364, PANEL, 20)
+    img.rect(16, 298, 416, 350, PANEL, 20)
+    img.rect(16, 358, 144, 436, PANEL, 20)
     img = img.done()
     load = lambda name: Image.open(os.path.join(FACE, "images", name + ".png")).convert("RGBA")
 
@@ -334,17 +333,16 @@ def compose(slots):
 
     row(92, 24, "battery/8"); row(146, 20, "small/7", "small/5", "small/percent")
     row(252, 18, "icon/heart"); row(294, 20, "small/8", "small/6")
-    row(91, 64, "week/3"); row(193, 64, "date/2", "date/6"); row(257, 64, "month/8")
-    row(12, 106, "time/1", "time/0", "time/colon", "time/0", "time/9")
-    row(372, 120, "am"); row(370, 164, "seconds/3", "seconds/6")
-    row(16, 218, "weather/0"); row(92, 228, "temp/2", "temp/2", "temp/degree")
-    row(212, 224, "high"); row(232, 220, "small/2", "small/5", "small/degree")
-    row(212, 260, "low"); row(232, 256, "small/1", "small/4", "small/degree")
-    row(306, 223, "humidity"); row(336, 220, "small/4", "small/2", "small/percent")
-    row(306, 259, "uv"); row(336, 256, "small/4")
-    row(30, 304, "icon/steps"); row(78, 305, "small/8", "small/6", "small/7", "small/0"); row(30, 345, "bar_steps/8")
-    row(234, 304, "icon/calories"); row(282, 305, "small/2", "small/8", "small/0"); row(234, 345, "bar_calories/5")
-    row(116, 450, "timers")
+    row(91, 62, "week/3"); row(193, 62, "date/2", "date/6"); row(257, 62, "month/8")
+    row(12, 104, "time/1", "time/0", "time/colon", "time/0", "time/9")
+    row(372, 118, "am"); row(370, 162, "seconds/3", "seconds/6")
+    row(56, 216, "weather/0"); row(140, 226, "temp/2", "temp/2", "temp/degree")
+    row(284, 222, "high"); row(306, 218, "small/2", "small/5", "small/degree")
+    row(284, 258, "low"); row(306, 254, "small/1", "small/4", "small/degree")
+    row(34, 306, "icon/steps"); row(80, 308, "small/8", "small/6", "small/7", "small/0"); row(190, 318, "bar_steps/8")
+    row(28, 367, "humidity"); row(60, 364, "small/4", "small/2", "small/percent")
+    row(28, 401, "uv"); row(60, 398, "small/4")
+    row(116, 446, "timers")
     for name, box in zip(slots, SLOT_BOXES):
         img.alpha_composite(load("preview/" + name), box[:2])
     return img
@@ -360,7 +358,7 @@ def make_face_pictures(out):
 
     # Store thumbnail: 294 x 350 with the screen's rounded corners.
     corners = Icon(432, 514, (255, 255, 255, 255), 106).done().getchannel("A")
-    thumb = compose(["distance", "sleep", "sunrise"])
+    thumb = compose(["sleep", "sunrise"])
     thumb.putalpha(corners)
     save(thumb.resize((294, 350), Image.LANCZOS), FACE, "preview.png")
 

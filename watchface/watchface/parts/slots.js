@@ -1,11 +1,11 @@
-// Three tiles you can change from the watch: long-press the face, tap the pencil.
+// Two tiles you can change from the watch: long-press the face, tap the pencil.
 import * as hmUI from '@zos/ui'
 import { number, openOnTap, picture, tile } from './common'
 
 const SLOT_W = 128
-const SLOT_H = 72
-const SLOT_Y = 370
-const SLOT_X = [16, 152, 288]
+const SLOT_H = 78
+const SLOT_Y = 358
+const SLOT_X = [152, 288]
 
 const EMPTY = 100001 // our own type, so it must be 100000 or above
 
@@ -32,7 +32,7 @@ function choices() {
 }
 
 // What each tile shows until you change it.
-const DEFAULTS = ['distance', 'sleep', 'sunrise']
+const DEFAULTS = ['sleep', 'sunrise']
 
 function option(type, name, title) {
   return { type, preview: `images/preview/${name}.png`, title_en: title, title_sc: title, title_tc: title }
@@ -40,8 +40,8 @@ function option(type, name, title) {
 
 function drawSlot(choice, x) {
   tile(x, SLOT_Y, SLOT_W, SLOT_H)
-  picture(`images/icon/${choice.name}.png`, x + (SLOT_W - 36) / 2, SLOT_Y + 3)
-  number(choice.data, x, SLOT_Y + 37, SLOT_W, {
+  picture(`images/icon/${choice.name}.png`, x + (SLOT_W - 36) / 2, SLOT_Y + 5)
+  number(choice.data, x, SLOT_Y + 41, SLOT_W, {
     align: hmUI.align.CENTER_H, unit: choice.unit, separator: choice.separator,
   })
   openOnTap(choice.data, x, SLOT_Y, SLOT_W, SLOT_H)
@@ -53,7 +53,7 @@ export function drawSlots() {
 
   SLOT_X.forEach((x, i) => {
     const group = hmUI.createWidget(hmUI.widget.WATCHFACE_EDIT_GROUP, {
-      edit_id: 201 + i,
+      edit_id: 202 + i,
       x, y: SLOT_Y, w: SLOT_W, h: SLOT_H,
       select_image: 'images/edit/selected.png',
       un_select_image: 'images/edit/unselected.png',

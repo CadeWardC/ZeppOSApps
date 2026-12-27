@@ -189,12 +189,12 @@ test('there is a limit on how many timers can run', async () => {
 })
 
 test('watch face: tiles have defaults and can be changed or emptied', async () => {
-  const tiles = () => watch.widgets.filter((w) => w.type === 'TEXT_IMG' && w.o.y > 370).map((w) => w.o.type)
+  const tiles = () => watch.widgets.filter((w) => w.type === 'TEXT_IMG' && w.o.x >= 152 && w.o.y > 370).map((w) => w.o.type)
   await openFace()
-  assert.deepEqual(tiles(), ['DISTANCE', 'SLEEP', 'SUN_RISE'])
-  watch.editSlots = { 201: 'STRESS', 202: 100001 }
+  assert.deepEqual(tiles(), ['SLEEP', 'SUN_RISE'])
+  watch.editSlots = { 202: 'STRESS', 203: 100001 }
   await openFace()
-  assert.deepEqual(tiles(), ['STRESS', 'SUN_RISE'])
+  assert.deepEqual(tiles(), ['STRESS'])
 })
 
 test('watch face: the Timers button opens the timer app', async () => {
@@ -216,7 +216,7 @@ test('watch face: every part draws without an error', async () => {
 
 test('watch face: every image it uses exists', async () => {
   const { existsSync } = await import('node:fs')
-  watch.editSlots = { 201: 'STEP', 202: 'SUN_RISE', 203: 'SPO2' }
+  watch.editSlots = { 202: 'SUN_RISE', 203: 'SPO2' }
   await openFace()
   const paths = new Set(JSON.stringify(watch.widgets.map((w) => w.o)).match(/images\/[\w/]+\.png/g))
   assert.ok(paths.size > 100)
