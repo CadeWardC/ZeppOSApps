@@ -34,6 +34,9 @@ class Widget {
     if (prop === 'MORE') Object.assign(this.o, value)
     else this.o[prop.toLowerCase()] = value
   }
+  addEventListener(event, fn) {
+    this.on = { ...this.on, [event]: fn }
+  }
   getProperty() {
     return this.current
   }
@@ -47,7 +50,7 @@ const modules = {
     createWidget,
     deleteWidget: (w) => watch.widgets.splice(watch.widgets.indexOf(w), 1),
     widget: any, align: any, text_style: any, prop: any,
-    data_type: any, edit_type: any,
+    data_type: any, edit_type: any, event: any,
     show_level: { ONLY_NORMAL: 1, ONLY_AOD: 2, ONLY_EDIT: 4 },
     setStatusBarVisible() {},
   },
@@ -56,6 +59,7 @@ const modules = {
     replace: (o) => watch.nav.push('replace ' + o.url),
     back: () => watch.nav.push('back'),
     home: () => watch.nav.push('home'),
+    launchApp: (o) => watch.nav.push(`launch ${o.appId} ${o.url}`),
   },
   '@zos/interaction': { showToast: (o) => watch.toasts.push(o.content) },
   '@zos/settings': { getTimeFormat: () => (watch.is24 ? 24 : 12), TIME_FORMAT_24: 24 },

@@ -1,46 +1,26 @@
+// Conditions, temperature, high and low, humidity and UV index.
 import * as hmUI from '@zos/ui'
-import { digits, normalOnly, numbered, openOnTap } from './common'
+import { level, number, numbered, openOnTap, picture } from './common'
 
-const Y = 282
+const Y = 218
 
-function temperature(type, set, x, y, w, h, align_h) {
-  const degree = `images/${set}/degree.png`
-  hmUI.createWidget(hmUI.widget.TEXT_IMG, {
-    x, y, w, h,
-    type,
-    font_array: digits(set),
-    negative_image: `images/${set}/minus.png`,
-    // Celsius or Fahrenheit follows the watch's own setting.
-    unit_en: degree, unit_sc: degree, unit_tc: degree,
-    imperial_unit_en: degree, imperial_unit_sc: degree, imperial_unit_tc: degree,
-    invalid_image: `images/${set}/none.png`, // before the phone has synced
-    align_h,
-    show_level: normalOnly(),
-  })
-}
-
-function icon(src, x, y) {
-  hmUI.createWidget(hmUI.widget.IMG, { x, y, src, show_level: normalOnly() })
-}
-
-export function drawWeather(dy) {
-  const y = Y + dy
+export function drawWeather() {
   const data = hmUI.data_type
 
   // One picture per weather type, in the order Zepp OS numbers them.
-  hmUI.createWidget(hmUI.widget.IMG_LEVEL, {
-    x: 66, y,
-    image_array: numbered('weather', 0, 29),
-    image_length: 29,
-    type: data.WEATHER_CURRENT,
-    show_level: normalOnly(),
-  })
-  temperature(data.WEATHER_CURRENT, 'temp', 150, y + 10, 120, 52, hmUI.align.LEFT)
+  level(data.WEATHER_CURRENT, 16, Y, numbered('weather', 0, 29))
+  // Celsius or Fahrenheit follows the watch's own setting.
+  number(data.WEATHER_CURRENT, 92, Y + 10, 118, { set: 'temp', h: 52, unit: 'degree' })
 
-  icon('images/high.png', 284, y + 6)
-  temperature(data.WEATHER_HIGH, 'small', 306, y + 2, 80, 32, hmUI.align.LEFT)
-  icon('images/low.png', 284, y + 42)
-  temperature(data.WEATHER_LOW, 'small', 306, y + 38, 80, 32, hmUI.align.LEFT)
+  picture('images/high.png', 212, Y + 6)
+  number(data.WEATHER_HIGH, 232, Y + 2, 68, { unit: 'degree' })
+  picture('images/low.png', 212, Y + 42)
+  number(data.WEATHER_LOW, 232, Y + 38, 68, { unit: 'degree' })
 
-  openOnTap(data.WEATHER_CURRENT, 60, y, 312, 72)
+  picture('images/humidity.png', 306, Y + 5)
+  number(data.HUMIDITY, 336, Y + 2, 82, { unit: 'percent' })
+  picture('images/uv.png', 306, Y + 41)
+  number(data.UVI, 336, Y + 38, 82)
+
+  openOnTap(data.WEATHER_CURRENT, 16, Y, 400, 72)
 }

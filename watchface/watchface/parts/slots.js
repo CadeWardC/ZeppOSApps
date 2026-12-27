@@ -1,15 +1,15 @@
-// Three slots you fill from the watch: long-press the face, then Customise.
+// Three tiles you can change from the watch: long-press the face, tap the pencil.
 import * as hmUI from '@zos/ui'
-import { digits, normalOnly, openOnTap } from './common'
+import { number, openOnTap, picture, tile } from './common'
 
-const SLOT_W = 108
-const SLOT_H = 88
-const SLOT_Y = 396
-const SLOT_X = [46, 162, 278]
+const SLOT_W = 128
+const SLOT_H = 72
+const SLOT_Y = 370
+const SLOT_X = [16, 152, 288]
 
 const EMPTY = 100001 // our own type, so it must be 100000 or above
 
-// Everything a slot can show. To offer something new, add a line here and an
+// Everything a tile can show. To offer something new, add a line here and an
 // icon with the same name in tools/make_assets.py.
 // `unit` and `separator` name an image in images/small/.
 function choices() {
@@ -31,66 +31,47 @@ function choices() {
   ].filter((c) => c.edit !== undefined && c.data !== undefined)
 }
 
+// What each tile shows until you change it.
+const DEFAULTS = ['distance', 'sleep', 'sunrise']
+
 function option(type, name, title) {
   return { type, preview: `images/preview/${name}.png`, title_en: title, title_sc: title, title_tc: title }
 }
 
 function drawSlot(choice, x) {
-  const small = (name) => `images/small/${name}.png`
-  hmUI.createWidget(hmUI.widget.IMG, {
-    x: x + (SLOT_W - 36) / 2, y: SLOT_Y + 6,
-    src: `images/icon/${choice.name}.png`,
-    show_level: normalOnly(),
+  tile(x, SLOT_Y, SLOT_W, SLOT_H)
+  picture(`images/icon/${choice.name}.png`, x + (SLOT_W - 36) / 2, SLOT_Y + 3)
+  number(choice.data, x, SLOT_Y + 37, SLOT_W, {
+    align: hmUI.align.CENTER_H, unit: choice.unit, separator: choice.separator,
   })
-  const params = {
-    x, y: SLOT_Y + 48, w: SLOT_W, h: 32,
-    type: choice.data,
-    font_array: digits('small'),
-    invalid_image: small('none'),
-    align_h: hmUI.align.CENTER_H,
-    show_level: normalOnly(),
-  }
-  if (choice.separator) params.dot_image = small(choice.separator)
-  if (choice.unit) {
-    params.unit_en = params.unit_sc = params.unit_tc = small(choice.unit)
-  }
-  hmUI.createWidget(hmUI.widget.TEXT_IMG, params)
   openOnTap(choice.data, x, SLOT_Y, SLOT_W, SLOT_H)
 }
 
-// Returns true if any slot is in use.
 export function drawSlots() {
   const list = choices()
-  const optional_types = [option(EMPTY, 'empty', 'Empty')].concat(
-    list.map((c) => option(c.edit, c.name, c.title)),
-  )
+  const optional_types = list.map((c) => option(c.edit, c.name, c.title)).concat([option(EMPTY, 'empty', 'Empty')])
 
-  let used = false
   SLOT_X.forEach((x, i) => {
     const group = hmUI.createWidget(hmUI.widget.WATCHFACE_EDIT_GROUP, {
-      edit_id: 101 + i,
+      edit_id: 201 + i,
       x, y: SLOT_Y, w: SLOT_W, h: SLOT_H,
       select_image: 'images/edit/selected.png',
       un_select_image: 'images/edit/unselected.png',
-      default_type: EMPTY,
+      default_type: list.find((c) => c.name === DEFAULTS[i]).edit,
       optional_types,
       count: optional_types.length,
       tips_BG: 'images/edit/tip.png',
-      tips_x: 156 - x, // tips are placed relative to the slot
+      tips_x: 156 - x, // tips are placed relative to the tile
       tips_y: -44,
       tips_width: 120,
     })
     const chosen = group.getProperty(hmUI.prop.CURRENT_TYPE)
     const choice = list.find((c) => c.edit === chosen)
-    if (choice) {
-      used = true
-      drawSlot(choice, x)
-    }
+    if (choice) drawSlot(choice, x)
   })
 
   // Dims the rest of the face while you're choosing.
   const mask = { x: 0, y: 0, w: 432, h: 514, show_level: hmUI.show_level.ONLY_EDIT }
   hmUI.createWidget(hmUI.widget.WATCHFACE_EDIT_MASK, { ...mask, src: 'images/edit/mask100.png' })
   hmUI.createWidget(hmUI.widget.WATCHFACE_EDIT_FG_MASK, { ...mask, src: 'images/edit/mask70.png' })
-  return used
 }

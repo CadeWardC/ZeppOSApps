@@ -188,19 +188,26 @@ test('there is a limit on how many timers can run', async () => {
   assert.equal(watch.alarms.size, 10)
 })
 
-test('watch face: slots start empty and can be filled', async () => {
+test('watch face: tiles have defaults and can be changed or emptied', async () => {
+  const tiles = () => watch.widgets.filter((w) => w.type === 'TEXT_IMG' && w.o.y > 370).map((w) => w.o.type)
   await openFace()
-  const slotWidgets = () => watch.widgets.filter((w) => w.type === 'TEXT_IMG' && w.o.y > 420)
-  assert.equal(slotWidgets().length, 0)
-  watch.editSlots = { 101: 'STEP', 103: 'HEART' }
+  assert.deepEqual(tiles(), ['DISTANCE', 'SLEEP', 'SUN_RISE'])
+  watch.editSlots = { 201: 'STRESS', 202: 100001 }
   await openFace()
-  assert.deepEqual(slotWidgets().map((w) => w.o.type), ['STEP', 'HEART'])
+  assert.deepEqual(tiles(), ['STRESS', 'SUN_RISE'])
+})
+
+test('watch face: the Timers button opens the timer app', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { appId } = JSON.parse(readFileSync(new URL('../timers-app/app.json', import.meta.url))).app
+  await openFace()
+  watch.widgets.find((w) => w.o.src === 'images/timers.png').on.CLICK_UP()
+  assert.deepEqual(watch.nav, [`launch ${appId} page/index`])
 })
 
 test('watch face: every part draws without an error', async () => {
   const log = mock.method(console, 'log', () => {})
-  watch.editSlots = { 101: 'STEP' }
-  await openFace()
+    await openFace()
   log.mock.restore()
   assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), [])
   const types = new Set(watch.widgets.map((w) => w.type))
@@ -209,7 +216,7 @@ test('watch face: every part draws without an error', async () => {
 
 test('watch face: every image it uses exists', async () => {
   const { existsSync } = await import('node:fs')
-  watch.editSlots = { 101: 'STEP', 102: 'SUN_RISE', 103: 'SPO2' }
+  watch.editSlots = { 201: 'STEP', 202: 'SUN_RISE', 203: 'SPO2' }
   await openFace()
   const paths = new Set(JSON.stringify(watch.widgets.map((w) => w.o)).match(/images\/[\w/]+\.png/g))
   assert.ok(paths.size > 100)

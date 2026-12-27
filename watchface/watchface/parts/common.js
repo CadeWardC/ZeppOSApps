@@ -1,7 +1,8 @@
 import * as hmUI from '@zos/ui'
+
 // A set of digit images, 0-9, such as images/small/0.png.
 export function digits(set) {
-  return Array.from({ length: 10 }, (_, i) => `images/${set}/${i}.png`)
+  return numbered(set, 0, 10)
 }
 
 export function numbered(folder, from, count) {
@@ -16,12 +17,47 @@ export function normalAndAod() {
   return hmUI.show_level.ONLY_NORMAL | hmUI.show_level.ONLY_AOD
 }
 
-// Invisible tap area that opens the watch's own app for this kind of data.
-export function openOnTap(type, x, y, w, h) {
-  hmUI.createWidget(hmUI.widget.IMG_CLICK, {
-    x, y, w, h,
-    src: 'images/tap.png',
-    type,
+export function picture(src, x, y) {
+  return hmUI.createWidget(hmUI.widget.IMG, { x, y, src, show_level: normalOnly() })
+}
+
+// Dark rounded panel behind a group of numbers.
+export function tile(x, y, w, h) {
+  hmUI.createWidget(hmUI.widget.FILL_RECT, { x, y, w, h, radius: 20, color: 0x16181c, show_level: normalOnly() })
+}
+
+// A live number. The watch keeps it up to date by itself.
+// `unit` and `separator` name an image in the same digit set.
+export function number(type, x, y, w, { set = 'small', h = 32, align = hmUI.align.LEFT, unit, separator } = {}) {
+  const image = (name) => `images/${set}/${name}.png`
+  const params = {
+    x, y, w, h, type,
+    font_array: digits(set),
+    negative_image: image('minus'),
+    invalid_image: image('none'), // shown when there is no reading yet
+    align_h: align,
+    show_level: normalOnly(),
+  }
+  if (separator) params.dot_image = image(separator)
+  if (unit) {
+    ;['unit_en', 'unit_sc', 'unit_tc', 'imperial_unit_en', 'imperial_unit_sc', 'imperial_unit_tc'].forEach((k) => {
+      params[k] = image(unit)
+    })
+  }
+  hmUI.createWidget(hmUI.widget.TEXT_IMG, params)
+}
+
+// Shows one picture from a list, chosen by the watch from live data.
+export function level(type, x, y, images) {
+  hmUI.createWidget(hmUI.widget.IMG_LEVEL, {
+    x, y, type,
+    image_array: images,
+    image_length: images.length,
     show_level: normalOnly(),
   })
+}
+
+// Invisible tap area that opens the watch's own app for this kind of data.
+export function openOnTap(type, x, y, w, h) {
+  hmUI.createWidget(hmUI.widget.IMG_CLICK, { x, y, w, h, type, src: 'images/tap.png', show_level: normalOnly() })
 }

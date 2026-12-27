@@ -19,7 +19,8 @@ S = 4  # shapes are drawn 4x too big, then shrunk, for smooth edges
 WHITE, GREY = (255, 255, 255), (163, 168, 176)
 AMBER, AMBER_DARK, INK = (255, 176, 32), (201, 132, 0), (26, 18, 0)
 CARD, CARD_PRESS = (28, 30, 34), (52, 55, 61)
-GREEN, RED = (74, 210, 118), (255, 84, 73)
+GREEN, RED, ORANGE = (74, 210, 118), (255, 84, 73), (255, 138, 60)
+PANEL, TRACK = (22, 24, 28), (58, 61, 68)
 BLUE, CLOUD, CLOUD_DARK, SAND = (90, 178, 255), (214, 220, 230), (140, 148, 162), (222, 178, 110)
 
 
@@ -192,7 +193,7 @@ def slot_icon(name):
         i.circle(12, 14, 7.6, RED); i.circle(24, 14, 7.6, RED)
         i.poly([(5.4, 18), (30.6, 18), (18, 32)], RED)
     elif name == "calories":
-        c = (255, 138, 60)
+        c = ORANGE
         i.circle(18, 23, 10, c); i.poly([(8.5, 20), (17, 2), (21, 10), (24, 8), (27.6, 20)], c)
         i.circle(18, 26, 5, (255, 214, 120))
     elif name == "distance":
@@ -229,11 +230,11 @@ SLOTS = {  # sample values shown while customising
     "oxygen": "98%", "humidity": "42%", "uv": "4", "sunrise": "06:30", "sunset": "18:30", "alarm": "07:00",
 }
 
-TIME_CELL, COLON_W, TIME_H = 90, 36, 116
+TIME_CELL, COLON_W, TIME_H = 80, 30, 104
 
 
 def make_face():
-    big, small = font("SemiBold", 144), font("Medium", 28)
+    big, small = font("SemiBold", 128), font("Medium", 28)
     temp, date = font("Medium", 50), font("SemiBold", 32)
     out = lambda img, name: save(img, FACE, "images/" + name)
 
@@ -243,9 +244,10 @@ def make_face():
         out(glyph(n, small, 18, 32, WHITE), f"small/{n}.png")
         out(glyph(n, temp, 32, 52, WHITE), f"temp/{n}.png")
         out(glyph(n, date, 22, 36, WHITE), f"date/{n}.png")
+        out(glyph(n, font("SemiBold", 36), 24, 40, AMBER), f"seconds/{n}.png")
     for folder, r in (("time", 9), ("time_aod", 5)):
         c = Icon(COLON_W, TIME_H)
-        for y in (38, 78):
+        for y in (34, 70):
             c.circle(COLON_W / 2, y, r, WHITE)
         out(c.done(), f"{folder}/colon.png")
 
@@ -279,15 +281,30 @@ def make_face():
         a = Icon(18, 24); a.poly(pts, c); out(a.done(), f"{name}.png")
     out(Image.new("RGBA", (8, 8), (0, 0, 0, 0)), "tap.png")
 
-    w, h = 108, 88
+    # Goal bars: ten segments, with 0 to 10 of them lit.
+    for name, c in (("steps", GREEN), ("calories", ORANGE)):
+        for lit in range(11):
+            b = Icon(168, 8)
+            for k in range(10):
+                b.rect(k * 17, 0, k * 17 + 15, 8, c if k < lit else TRACK, 2)
+            out(b.done(), f"bar_{name}/{lit}.png")
+    for name in ("humidity", "uv"):
+        out(slot_icon(name).resize((26, 26), Image.LANCZOS), f"{name}.png")
+
+    t = Icon(200, 50, PANEL, 25)
+    t.ring(44, 27, 13, 3.6, AMBER); t.line([(44, 27), (44, 20)], 3.2, AMBER); t.rect(40, 7, 48, 11, AMBER, 1.5)
+    t = t.done(); t.alpha_composite(glyph("Timers", font("Medium", 28), 110, 50, WHITE), (66, 0))
+    out(t, "timers.png")
+
+    w, h = SLOT_W, SLOT_H
     for name, value in list(SLOTS.items()) + [("empty", "")]:
         icon = slot_icon(name)
         if name != "empty":
             out(icon, f"icon/{name}.png")
-        p = Image.new("RGBA", (w, h), (0, 0, 0, 255))
-        p.alpha_composite(icon, ((w - 36) // 2, 6 if value else 26))
+        p = Icon(w, h, PANEL, 20).done()
+        p.alpha_composite(icon, ((w - 36) // 2, 3 if value else 18))
         if value:
-            p.alpha_composite(glyph(value, small, w, 32, WHITE), (0, 48))
+            p.alpha_composite(glyph(value, small, w, 32, WHITE), (0, 37))
         out(p, f"preview/{name}.png")
     for name, c in (("selected", AMBER), ("unselected", GREY)):
         f = Icon(w, h, c, 22)
@@ -298,31 +315,38 @@ def make_face():
     make_face_pictures(out)
 
 
-SLOT_BOXES = [(x, 396, x + 108, 396 + 88) for x in (46, 162, 278)]
+SLOT_W, SLOT_H = 128, 72
+SLOT_BOXES = [(x, 370, x + SLOT_W, 370 + SLOT_H) for x in (16, 152, 288)]
 
 
-def compose(slots, dy=0):
+def compose(slots):
     """A still picture of the face, using Zepp's standard sample data."""
-    img = Image.new("RGBA", (432, 514), (0, 0, 0, 255))
-    put = lambda name, x, y: img.alpha_composite(Image.open(os.path.join(FACE, "images", name + ".png")).convert("RGBA"), (x, y + dy))
+    img = Icon(432, 514, (0, 0, 0))
+    img.rect(16, 298, 212, 364, PANEL, 20)
+    img.rect(220, 298, 416, 364, PANEL, 20)
+    img = img.done()
+    load = lambda name: Image.open(os.path.join(FACE, "images", name + ".png")).convert("RGBA")
 
-    def row(names, x, y):
+    def row(x, y, *names):
         for n in names:
-            put(n, x, y)
-            x += Image.open(os.path.join(FACE, "images", n + ".png")).width
+            img.alpha_composite(load(n), (x, y))
+            x += load(n).width
 
-    put("battery/8", 158, 40)
-    row(["small/7", "small/5", "small/percent"], 212, 36)
-    put("week/3", 91, 88)
-    row(["date/2", "date/6"], 193, 88)
-    put("month/8", 257, 88)
-    row(["time/1", "time/0", "time/colon", "time/0", "time/9"], 18, 140)
-    put("weather/0", 66, 282)
-    row(["temp/2", "temp/2", "temp/degree"], 150, 292)
-    put("high", 284, 288); row(["small/2", "small/5", "small/degree"], 306, 284)
-    put("low", 284, 324); row(["small/1", "small/4", "small/degree"], 306, 320)
+    row(92, 24, "battery/8"); row(146, 20, "small/7", "small/5", "small/percent")
+    row(252, 18, "icon/heart"); row(294, 20, "small/8", "small/6")
+    row(91, 64, "week/3"); row(193, 64, "date/2", "date/6"); row(257, 64, "month/8")
+    row(12, 106, "time/1", "time/0", "time/colon", "time/0", "time/9")
+    row(372, 120, "am"); row(370, 164, "seconds/3", "seconds/6")
+    row(16, 218, "weather/0"); row(92, 228, "temp/2", "temp/2", "temp/degree")
+    row(212, 224, "high"); row(232, 220, "small/2", "small/5", "small/degree")
+    row(212, 260, "low"); row(232, 256, "small/1", "small/4", "small/degree")
+    row(306, 223, "humidity"); row(336, 220, "small/4", "small/2", "small/percent")
+    row(306, 259, "uv"); row(336, 256, "small/4")
+    row(30, 304, "icon/steps"); row(78, 305, "small/8", "small/6", "small/7", "small/0"); row(30, 345, "bar_steps/8")
+    row(234, 304, "icon/calories"); row(282, 305, "small/2", "small/8", "small/0"); row(234, 345, "bar_calories/5")
+    row(116, 450, "timers")
     for name, box in zip(slots, SLOT_BOXES):
-        img.alpha_composite(Image.open(os.path.join(FACE, "images/preview", name + ".png")), box[:2])
+        img.alpha_composite(load("preview/" + name), box[:2])
     return img
 
 
@@ -330,13 +354,13 @@ def make_face_pictures(out):
     for name, img in (("mask100", compose([])), ("mask70", Image.new("RGBA", (432, 514), (0, 0, 0, 178)))):
         hole = Icon(432, 514, (255, 255, 255, 255))
         for x0, y0, x1, y1 in SLOT_BOXES:
-            hole.rect(x0, y0, x1, y1, (0, 0, 0, 0), 22)
+            hole.rect(x0, y0, x1, y1, (0, 0, 0, 0), 20)
         img.putalpha(ImageChops.multiply(img.getchannel("A"), hole.done().getchannel("A")))
         out(img, f"edit/{name}.png")
 
     # Store thumbnail: 294 x 350 with the screen's rounded corners.
     corners = Icon(432, 514, (255, 255, 255, 255), 106).done().getchannel("A")
-    thumb = compose([], dy=56)
+    thumb = compose(["distance", "sleep", "sunrise"])
     thumb.putalpha(corners)
     save(thumb.resize((294, 350), Image.LANCZOS), FACE, "preview.png")
 
