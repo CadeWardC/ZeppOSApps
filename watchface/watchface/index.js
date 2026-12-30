@@ -1,6 +1,6 @@
 // Each part of the face lives in its own file under parts/, top to bottom.
 // To add something permanent: write a new part and add it to PARTS.
-// To add a choice to the two tiles: add a line to parts/slots.js.
+// To add a choice to the three tiles: add a line to parts/slots.js.
 import { drawAir } from './parts/air'
 import { drawDate } from './parts/date'
 import { drawSlots } from './parts/slots'

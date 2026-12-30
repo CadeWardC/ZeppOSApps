@@ -198,7 +198,7 @@ def slot_icon(name):
         i.circle(18, 26, 5, (255, 214, 120))
     elif name == "distance":
         i.circle(18, 14, 10, BLUE); i.poly([(9.4, 19), (26.6, 19), (18, 34)], BLUE); i.circle(18, 14, 4, (0, 0, 0, 0))
-    elif name == "sleep":
+    elif name in ("sleep", "sleepscore"):
         i.circle(17, 19, 13, (150, 140, 255)); i.circle(23, 14, 11, (0, 0, 0, 0))
     elif name == "stress":
         i.line([(3, 20), (10, 20), (14, 8), (20, 29), (24, 16), (27, 20), (33, 20)], 3.4, (190, 140, 255))
@@ -225,12 +225,22 @@ def slot_icon(name):
     elif name == "alarm":
         i.ring(18, 20, 12, 3.2, AMBER); i.line([(18, 13), (18, 20), (23, 22)], 3, AMBER)
         i.line([(4, 9), (9, 4)], 3.4, AMBER); i.line([(32, 9), (27, 4)], 3.4, AMBER)
+    elif name == "bio":
+        i.poly([(21, 2), (7, 20), (16, 20), (13, 34), (29, 14), (19, 14)], GREEN)
+    elif name == "readiness":
+        i.ring(18, 18, 15, 3.4, GREEN); i.line([(11, 18), (16.5, 23.5), (25, 13)], 3.6, GREEN)
+    elif name == "hrv":
+        i.circle(12, 14, 7.6, RED); i.circle(24, 14, 7.6, RED); i.poly([(5.4, 18), (30.6, 18), (18, 32)], RED)
+        i.line([(8, 17), (13, 17), (16, 11), (20, 23), (23, 17), (28, 17)], 2.4, WHITE)
+    elif name == "pai":
+        i.circle(18, 18, 15, (150, 140, 255)); i.d.text((18 * S, 18.5 * S), "PAI", font=font("Bold", 13 * S), fill=(20, 18, 50), anchor="mm")
     elif name == "empty":
         i.line([(18, 8), (18, 28)], 3.4, GREY); i.line([(8, 18), (28, 18)], 3.4, GREY)
     return i.done()
 
 
 SLOTS = {  # sample values shown while customising
+    "sleepscore": "85/100", "bio": "72", "readiness": "81", "hrv": "48", "pai": "96",
     "steps": "8670", "heart": "86", "calories": "280", "distance": "5.30", "sleep": "7h42m", "stress": "32",
     "oxygen": "98%", "humidity": "42%", "uv": "4", "sunrise": "06:30", "sunset": "18:30", "alarm": "07:00",
 }
@@ -267,6 +277,8 @@ def make_face():
     unit = font("Medium", 17)
     out(glyph("h", small, 18, 32, GREY), "small/hours.png")
     out(glyph("m", small, 26, 32, GREY), "small/minutes.png")
+    out(glyph("/100", unit, 38, 32, GREY), "small/of100.png")
+    out(glyph("ms", unit, 26, 32, GREY), "small/ms.png")
     out(glyph("km/h", unit, 42, 32, GREY), "small/kmh.png")
     out(glyph("mph", unit, 40, 32, GREY), "small/mph.png")
     out(glyph("--", small, 28, 32, GREY), "small/none.png")
@@ -326,7 +338,7 @@ def make_face():
 
 
 SLOT_W, SLOT_H = 128, 78
-SLOT_BOXES = [(x, 358, x + SLOT_W, 358 + SLOT_H) for x in (152, 288)]
+SLOT_BOXES = [(x, y, x + SLOT_W, y + SLOT_H) for x, y in ((288, 212), (152, 358), (288, 358))]
 
 
 def compose(slots):
@@ -347,9 +359,9 @@ def compose(slots):
     row(91, 62, "week/3"); row(193, 62, "date/2", "date/6"); row(257, 62, "month/8")
     row(12, 104, "time/1", "time/0", "time/colon", "time/0", "time/9")
     row(372, 118, "am"); row(370, 162, "seconds/3", "seconds/6")
-    row(56, 216, "weather/0"); row(140, 226, "temp/2", "temp/2", "temp/degree")
-    row(284, 222, "high"); row(306, 218, "small/2", "small/5", "small/degree")
-    row(284, 258, "low"); row(306, 254, "small/1", "small/4", "small/degree")
+    row(12, 216, "weather/0"); row(88, 226, "temp/2", "temp/2", "temp/degree")
+    row(200, 222, "high"); row(219, 218, "small/2", "small/5", "small/degree")
+    row(200, 258, "low"); row(219, 254, "small/1", "small/4", "small/degree")
     row(34, 306, "icon/steps"); row(80, 308, "small/8", "small/6", "small/7", "small/0"); row(190, 318, "bar_steps/8")
     row(28, 367, "wind"); row(60, 364, "small/1", "small/8", "small/kmh")
     row(28, 401, "uv"); row(60, 398, "small/4")
@@ -369,7 +381,7 @@ def make_face_pictures(out):
 
     # Store thumbnail: 294 x 350 with the screen's rounded corners.
     corners = Icon(432, 514, (255, 255, 255, 255), 106).done().getchannel("A")
-    thumb = compose(["sleep", "sunrise"])
+    thumb = compose(["bio", "sleepscore", "sunrise"])
     thumb.putalpha(corners)
     save(thumb.resize((294, 350), Image.LANCZOS), FACE, "preview.png")
 

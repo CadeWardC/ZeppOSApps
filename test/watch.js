@@ -20,6 +20,7 @@ export const watch = (globalThis.__watch = {
   alarmsWork: true,
   nextAlarm: 1,
   editSlots: {},
+  sleepScore: 85,
 })
 
 class Widget {
@@ -83,6 +84,7 @@ const modules = {
   },
   '@zos/sensor': {
     ...names(['VIBRATOR_SCENE_STRONG_REMINDER']),
+    Sleep: class { updateInfo() {} getInfo() { return { score: watch.sleepScore } } },
     Vibrator: class { start() { watch.buzzes++ } stop() {} },
     SystemSounds: class { getEnabled() { return false } stop() {} },
   },
@@ -111,7 +113,7 @@ globalThis.getApp = () => app
 export function reset() {
   Object.assign(watch, {
     widgets: [], alarms: new Map(), storage: {}, nav: [], toasts: [], buzzes: 0,
-    is24: false, alarmsWork: true, nextAlarm: 1, editSlots: {},
+    is24: false, alarmsWork: true, nextAlarm: 1, editSlots: {}, sleepScore: 85,
   })
 }
 
