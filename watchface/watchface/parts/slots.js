@@ -20,7 +20,7 @@ function choices() {
     { name: 'heart', title: 'Heart rate', edit: edit.HEART, data: data.HEART },
     { name: 'calories', title: 'Calories', edit: edit.CAL, data: data.CAL },
     { name: 'distance', title: 'Distance', edit: edit.DISTANCE, data: data.DISTANCE, separator: 'dot' },
-    { name: 'sleep', title: 'Sleep', edit: edit.SLEEP, data: data.SLEEP, separator: 'colon' },
+    { name: 'sleep', title: 'Sleep', edit: edit.SLEEP, data: data.SLEEP, separator: 'hours', unit: 'minutes' },
     { name: 'stress', title: 'Stress', edit: edit.STRESS, data: data.STRESS },
     { name: 'oxygen', title: 'Blood oxygen', edit: edit.SPO2, data: data.SPO2, unit: 'percent' },
     { name: 'humidity', title: 'Humidity', edit: edit.HUMIDITY, data: data.HUMIDITY, unit: 'percent' },

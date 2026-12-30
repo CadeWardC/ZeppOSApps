@@ -28,7 +28,7 @@ export function tile(x, y, w, h) {
 
 // A live number. The watch keeps it up to date by itself.
 // `unit` and `separator` name an image in the same digit set.
-export function number(type, x, y, w, { set = 'small', h = 32, align = hmUI.align.LEFT, unit, separator } = {}) {
+export function number(type, x, y, w, { set = 'small', h = 32, align = hmUI.align.LEFT, unit, imperialUnit = unit, separator } = {}) {
   const image = (name) => `images/${set}/${name}.png`
   const params = {
     x, y, w, h, type,
@@ -40,8 +40,9 @@ export function number(type, x, y, w, { set = 'small', h = 32, align = hmUI.alig
   }
   if (separator) params.dot_image = image(separator)
   if (unit) {
-    ;['unit_en', 'unit_sc', 'unit_tc', 'imperial_unit_en', 'imperial_unit_sc', 'imperial_unit_tc'].forEach((k) => {
-      params[k] = image(unit)
+    ;['en', 'sc', 'tc'].forEach((lang) => {
+      params[`unit_${lang}`] = image(unit)
+      params[`imperial_unit_${lang}`] = image(imperialUnit)
     })
   }
   hmUI.createWidget(hmUI.widget.TEXT_IMG, params)

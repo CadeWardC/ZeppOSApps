@@ -207,6 +207,11 @@ def slot_icon(name):
         i.ring(18, 22, 6, 2.6, WHITE, 20, 100)
     elif name == "humidity":
         i.circle(18, 22, 10, BLUE); i.poly([(9, 18), (18, 2), (27, 18)], BLUE)
+    elif name == "wind":
+        c = (120, 214, 220)
+        i.line([(3, 13), (20, 13)], 3.4, c); i.ring(20, 8.7, 6, 3.4, c, 180, 90)
+        i.line([(3, 20), (27, 20)], 3.4, c); i.ring(27, 24.3, 6, 3.4, c, 270, 180)
+        i.line([(3, 27), (15, 27)], 3.4, c); i.ring(15, 30, 4.7, 3.4, c, 270, 150)
     elif name == "uv":
         i.circle(18, 18, 7.5, AMBER)
         for k in range(8):
@@ -226,7 +231,7 @@ def slot_icon(name):
 
 
 SLOTS = {  # sample values shown while customising
-    "steps": "8670", "heart": "86", "calories": "280", "distance": "5.30", "sleep": "7:42", "stress": "32",
+    "steps": "8670", "heart": "86", "calories": "280", "distance": "5.30", "sleep": "7h42m", "stress": "32",
     "oxygen": "98%", "humidity": "42%", "uv": "4", "sunrise": "06:30", "sunset": "18:30", "alarm": "07:00",
 }
 
@@ -258,6 +263,12 @@ def make_face():
         m = Icon(w + 2, h); m.line([(3, h / 2), (w - 1, h / 2)], r * 1.4, WHITE); out(m.done(), f"{name}/minus.png")
     out(glyph(":", small, 10, 32, WHITE), "small/colon.png")
     out(glyph(".", small, 10, 32, WHITE), "small/dot.png")
+    # Units are smaller and grey, so the number stands out.
+    unit = font("Medium", 17)
+    out(glyph("h", small, 18, 32, GREY), "small/hours.png")
+    out(glyph("m", small, 26, 32, GREY), "small/minutes.png")
+    out(glyph("km/h", unit, 42, 32, GREY), "small/kmh.png")
+    out(glyph("mph", unit, 40, 32, GREY), "small/mph.png")
     out(glyph("--", small, 28, 32, GREY), "small/none.png")
     out(glyph("--", temp, 52, 52, GREY), "temp/none.png")
 
@@ -287,7 +298,7 @@ def make_face():
         for k in range(10):
             b.rect(k * 21, 0, k * 21 + 19, 12, GREEN if k < lit else TRACK, 3)
         out(b.done(), f"bar_steps/{lit}.png")
-    for name in ("humidity", "uv"):
+    for name in ("wind", "uv"):
         out(slot_icon(name).resize((26, 26), Image.LANCZOS), f"{name}.png")
 
     t = Icon(200, 50, PANEL, 25)
@@ -331,8 +342,8 @@ def compose(slots):
             img.alpha_composite(load(n), (x, y))
             x += load(n).width
 
-    row(92, 24, "battery/8"); row(146, 20, "small/7", "small/5", "small/percent")
-    row(252, 18, "icon/heart"); row(294, 20, "small/8", "small/6")
+    row(54, 24, "battery/8"); row(108, 20, "small/7", "small/5", "small/percent")
+    row(300, 20, "small/8", "small/6"); row(342, 18, "icon/heart")
     row(91, 62, "week/3"); row(193, 62, "date/2", "date/6"); row(257, 62, "month/8")
     row(12, 104, "time/1", "time/0", "time/colon", "time/0", "time/9")
     row(372, 118, "am"); row(370, 162, "seconds/3", "seconds/6")
@@ -340,7 +351,7 @@ def compose(slots):
     row(284, 222, "high"); row(306, 218, "small/2", "small/5", "small/degree")
     row(284, 258, "low"); row(306, 254, "small/1", "small/4", "small/degree")
     row(34, 306, "icon/steps"); row(80, 308, "small/8", "small/6", "small/7", "small/0"); row(190, 318, "bar_steps/8")
-    row(28, 367, "humidity"); row(60, 364, "small/4", "small/2", "small/percent")
+    row(28, 367, "wind"); row(60, 364, "small/1", "small/8", "small/kmh")
     row(28, 401, "uv"); row(60, 398, "small/4")
     row(116, 446, "timers")
     for name, box in zip(slots, SLOT_BOXES):
