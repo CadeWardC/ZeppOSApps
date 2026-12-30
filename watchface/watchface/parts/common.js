@@ -1,4 +1,5 @@
 import * as hmUI from '@zos/ui'
+import { Time } from '@zos/sensor'
 
 // A set of digit images, 0-9, such as images/small/0.png.
 export function digits(set) {
@@ -45,7 +46,7 @@ export function number(type, x, y, w, { set = 'small', h = 32, align = hmUI.alig
       params[`imperial_unit_${lang}`] = image(imperialUnit)
     })
   }
-  hmUI.createWidget(hmUI.widget.TEXT_IMG, params)
+  return hmUI.createWidget(hmUI.widget.TEXT_IMG, params)
 }
 
 // Shows one picture from a list, chosen by the watch from live data.
@@ -56,6 +57,14 @@ export function level(type, x, y, images) {
     image_length: images.length,
     show_level: normalOnly(),
   })
+}
+
+// Runs `update` now, every minute, and when you come back to the face. Only
+// needed for things the watch doesn't refresh by itself.
+export function keepFresh(update) {
+  update()
+  new Time().onPerMinute(update)
+  hmUI.createWidget(hmUI.widget.WIDGET_DELEGATE, { resume_call: update })
 }
 
 // Invisible tap area that opens the watch's own app for this kind of data.

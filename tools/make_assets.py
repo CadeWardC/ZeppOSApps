@@ -217,10 +217,10 @@ def slot_icon(name):
         for k in range(8):
             a = k * math.pi / 4
             i.line([(18 + 11.5 * math.cos(a), 18 + 11.5 * math.sin(a)), (18 + 15 * math.cos(a), 18 + 15 * math.sin(a))], 3, AMBER)
-    elif name in ("sunrise", "sunset"):
-        c = AMBER if name == "sunrise" else (255, 120, 80)
+    elif name in ("sun", "sunrise", "sunset"):
+        c = AMBER if name != "sunset" else (255, 120, 80)
         i.circle(18, 26, 8.5, c); i.rect(0, 27, 36, 36, (0, 0, 0, 0)); i.line([(3, 29), (33, 29)], 3, c)
-        tip, base = (3, 9) if name == "sunrise" else (13, 7)
+        tip, base = (3, 9) if name != "sunset" else (13, 7)
         i.line([(18, 3), (18, 13)], 3, c); i.line([(13, base), (18, tip), (23, base)], 3, c)
     elif name == "alarm":
         i.ring(18, 20, 12, 3.2, AMBER); i.line([(18, 13), (18, 20), (23, 22)], 3, AMBER)
@@ -242,7 +242,7 @@ def slot_icon(name):
 SLOTS = {  # sample values shown while customising
     "sleepscore": "85/100", "bio": "72", "readiness": "81", "hrv": "48", "pai": "96",
     "steps": "8670", "heart": "86", "calories": "280", "distance": "5.30", "sleep": "7h42m", "stress": "32",
-    "oxygen": "98%", "humidity": "42%", "uv": "4", "sunrise": "06:30", "sunset": "18:30", "alarm": "07:00",
+    "oxygen": "98%", "humidity": "42%", "uv": "4", "sun": "06:30", "sunrise": "06:30", "sunset": "18:30", "alarm": "07:00",
 }
 
 TIME_CELL, COLON_W, TIME_H = 80, 30, 104
@@ -321,7 +321,7 @@ def make_face():
     w, h = SLOT_W, SLOT_H
     for name, value in list(SLOTS.items()) + [("empty", "")]:
         icon = slot_icon(name)
-        if name != "empty":
+        if name not in ("empty", "sun"):
             out(icon, f"icon/{name}.png")
         p = Icon(w, h, PANEL, 20).done()
         p.alpha_composite(icon, ((w - 36) // 2, 5 if value else 21))
@@ -381,7 +381,7 @@ def make_face_pictures(out):
 
     # Store thumbnail: 294 x 350 with the screen's rounded corners.
     corners = Icon(432, 514, (255, 255, 255, 255), 106).done().getchannel("A")
-    thumb = compose(["bio", "sleepscore", "sunrise"])
+    thumb = compose(["bio", "sleepscore", "sun"])
     thumb.putalpha(corners)
     save(thumb.resize((294, 350), Image.LANCZOS), FACE, "preview.png")
 

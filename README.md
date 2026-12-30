@@ -27,7 +27,7 @@ You need a computer with [Node.js](https://nodejs.org) 22.15 or newer, and the w
 
 ## Add things to the watch face
 
-**On the watch:** long-press the face, tap the pencil, then tap the BioCharge, sleep score or sunrise tile. Choose from sleep score, sleep time, BioCharge, readiness, HRV, PAI, steps, heart rate, calories, distance, stress, blood oxygen, humidity, UV, sunrise, sunset or next alarm.
+**On the watch:** long-press the face, tap the pencil, then tap the BioCharge, sleep score or sunrise/sunset tile. Choose from sleep score, sleep time, BioCharge, readiness, HRV, PAI, steps, heart rate, calories, distance, stress, blood oxygen, humidity, UV, sunrise, sunset (or whichever is next) or next alarm.
 
 **In the code:**
 - A new choice for the tiles: add a line to `choices()` in `watchface/watchface/parts/slots.js`, and an icon in `tools/make_assets.py`.

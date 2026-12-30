@@ -4,7 +4,7 @@
     "appId": 1096202,
     "appName": "Daily Face",
     "appType": "watchface",
-    "version": { "code": 6, "name": "1.4.0" },
+    "version": { "code": 7, "name": "1.5.0" },
     "icon": "preview.png",
     "vender": "CadeWardC",
     "description": "Digital face with weather, heart rate, steps and three tiles you can change",

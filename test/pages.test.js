@@ -189,15 +189,15 @@ test('there is a limit on how many timers can run', async () => {
 })
 
 test('watch face: tiles have defaults and can be changed or emptied', async () => {
-  const icons = () => watch.widgets.map((w) => w.o.src || '').filter((p) => /icon\/(?!heart|steps)/.test(p)).map((p) => p.match(/icon\/(\w+)/)[1])
+  const icons = () => watch.widgets.filter((w) => w.o.visible !== false).map((w) => w.o.src || '').filter((p) => /icon\/(?!heart|steps)/.test(p)).map((p) => p.match(/icon\/(\w+)/)[1])
   await openFace()
-  assert.deepEqual(icons(), ['bio', 'sleepscore', 'sunrise'])
+  assert.deepEqual(icons(), ['bio', 'sleepscore', 'sunset'])
   watch.editSlots = { 213: 'STRESS', 212: 100001 }
   await openFace()
-  assert.deepEqual(icons(), ['stress', 'sunrise'])
+  assert.deepEqual(icons(), ['stress', 'sunset'])
 })
 
-test('watch face: sleep score shows, and refreshes when the screen wakes', async () => {
+test('watch face: sleep score shows, and refreshes', async () => {
   watch.sleepScore = 0
   await openFace()
   const score = watch.widgets.find((w) => w.type === 'TEXT_IMG' && w.o.text)
@@ -205,6 +205,34 @@ test('watch face: sleep score shows, and refreshes when the screen wakes', async
   watch.sleepScore = 91
   watch.widgets.find((w) => w.type === 'WIDGET_DELEGATE').o.resume_call()
   assert.equal(score.o.text, '91u')
+  watch.sleepScore = 78
+  watch.everyMinute.forEach((fn) => fn())
+  assert.equal(score.o.text, '78u')
+})
+
+test('watch face: sunrise and sunset swap as each one passes', async () => {
+  const shown = () => {
+    watch.everyMinute.forEach((fn) => fn())
+    const on = watch.widgets.filter((w) => w.o.visible === true)
+    assert.equal(on.length, 2) // one icon and one time, never both events
+    return on.map((w) => w.o.type || w.o.src.match(/icon\/(\w+)/)[1]).join()
+  }
+  const at = (h, m) => mock.timers.setTime(new Date(2026, 0, 5, h, m).getTime())
+  mock.timers.reset()
+  mock.timers.enable({ apis: ['Date'], now: new Date(2026, 0, 5, 0, 5).getTime() })
+  await openFace() // sunrise 7:30, sunset 16:30
+  assert.equal(shown(), 'sunrise,SUN_RISE')
+  at(7, 29)
+  assert.equal(shown(), 'sunrise,SUN_RISE')
+  at(7, 30)
+  assert.equal(shown(), 'sunset,SUN_SET')
+  at(16, 29)
+  assert.equal(shown(), 'sunset,SUN_SET')
+  at(16, 30)
+  assert.equal(shown(), 'sunrise,SUN_RISE')
+  watch.sun = null // no weather data: still shows exactly one
+  at(12, 0)
+  assert.equal(shown(), 'sunset,SUN_SET')
 })
 
 test('watch face: a failed sleep reading leaves the rest alone', async () => {
@@ -215,7 +243,7 @@ test('watch face: a failed sleep reading leaves the rest alone', async () => {
   log.mock.restore()
   Object.defineProperty(watch, 'sleepScore', { configurable: true, writable: true, value: 85 })
   assert.equal(log.mock.callCount(), 1)
-  assert.ok(watch.widgets.some((w) => w.o.src === 'images/icon/sunrise.png'))
+  assert.ok(watch.widgets.some((w) => w.o.src === 'images/icon/sunset.png'))
   assert.ok(watch.widgets.some((w) => w.type === 'WATCHFACE_EDIT_MASK'))
 })
 
@@ -238,7 +266,7 @@ test('watch face: every part draws without an error', async () => {
 
 test('watch face: every image it uses exists', async () => {
   const { existsSync } = await import('node:fs')
-  watch.editSlots = { 213: 100004, 203: 'SPO2' }
+  watch.editSlots = { 213: 100004, 214: 'SPO2' }
   await openFace()
   const paths = new Set(JSON.stringify(watch.widgets.map((w) => w.o)).match(/images\/[\w/]+\.png/g))
   assert.ok(paths.size > 100)

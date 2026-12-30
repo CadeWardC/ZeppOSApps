@@ -21,6 +21,8 @@ export const watch = (globalThis.__watch = {
   nextAlarm: 1,
   editSlots: {},
   sleepScore: 85,
+  everyMinute: [],
+  sun: [7, 16],
 })
 
 class Widget {
@@ -84,6 +86,17 @@ const modules = {
   },
   '@zos/sensor': {
     ...names(['VIBRATOR_SCENE_STRONG_REMINDER']),
+    Time: class {
+      onPerMinute(fn) { watch.everyMinute.push(fn) }
+      getHours() { return new Date().getHours() }
+      getMinutes() { return new Date().getMinutes() }
+    },
+    Weather: class {
+      getForecast() {
+        const [rise, set] = watch.sun
+        return { tideData: { data: [{ sunrise: { hour: rise, minute: 30 }, sunset: { hour: set, minute: 30 } }] } }
+      }
+    },
     Sleep: class { updateInfo() {} getInfo() { return { score: watch.sleepScore } } },
     Vibrator: class { start() { watch.buzzes++ } stop() {} },
     SystemSounds: class { getEnabled() { return false } stop() {} },
@@ -113,7 +126,7 @@ globalThis.getApp = () => app
 export function reset() {
   Object.assign(watch, {
     widgets: [], alarms: new Map(), storage: {}, nav: [], toasts: [], buzzes: 0,
-    is24: false, alarmsWork: true, nextAlarm: 1, editSlots: {}, sleepScore: 85,
+    is24: false, alarmsWork: true, nextAlarm: 1, editSlots: {}, sleepScore: 85, everyMinute: [], sun: [7, 16],
   })
 }
 

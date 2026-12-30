@@ -2,6 +2,7 @@
 import * as hmUI from '@zos/ui'
 import { number, openOnTap, picture, tile } from './common'
 import { drawSleepScore } from './sleep-score'
+import { drawSun } from './sun'
 
 const SLOT_W = 128
 const SLOT_H = 78
@@ -11,7 +12,7 @@ const SLOT_H = 78
 const SLOTS = [
   { id: 213, x: 288, y: 212, show: ['bio', 'stress'] }, // beside the weather
   { id: 212, x: 152, y: 358, show: ['sleepscore'] },
-  { id: 203, x: 288, y: 358, show: ['sunrise'] },
+  { id: 214, x: 288, y: 358, show: ['sun'] },
 ]
 
 // Types the watch has no edit name for. Our own must be 100000 or above.
@@ -23,7 +24,8 @@ const HRV = 100004
 // Everything a tile can show. To offer something new, add a line here and an
 // icon with the same name in tools/make_assets.py.
 // `unit` and `separator` name an image in images/small/. `draw` replaces the
-// usual number for data the watch can't display by itself.
+// usual number for data the watch can't display by itself, and `ownIcon` means
+// it draws the icon too.
 function choices() {
   const edit = hmUI.edit_type
   const data = hmUI.data_type
@@ -42,6 +44,7 @@ function choices() {
     { name: 'oxygen', title: 'Blood oxygen', edit: edit.SPO2, data: data.SPO2, unit: 'percent' },
     { name: 'humidity', title: 'Humidity', edit: edit.HUMIDITY, data: data.HUMIDITY, unit: 'percent' },
     { name: 'uv', title: 'UV index', edit: edit.UVI, data: data.UVI },
+    { name: 'sun', title: 'Sunrise / sunset', edit: edit.SUN, data: data.SUN_CURRENT, draw: drawSun, ownIcon: true },
     { name: 'sunrise', title: 'Sunrise', edit: edit.SUN_RISE, data: data.SUN_RISE, separator: 'colon' },
     { name: 'sunset', title: 'Sunset', edit: edit.SUN_SET, data: data.SUN_SET, separator: 'colon' },
     { name: 'alarm', title: 'Next alarm', edit: edit.ALARM_CLOCK, data: data.ALARM_CLOCK, separator: 'colon' },
@@ -54,7 +57,7 @@ function option(type, name, title) {
 
 function drawSlot(choice, { x, y }) {
   tile(x, y, SLOT_W, SLOT_H)
-  picture(`images/icon/${choice.name}.png`, x + (SLOT_W - 36) / 2, y + 5)
+  if (!choice.ownIcon) picture(`images/icon/${choice.name}.png`, x + (SLOT_W - 36) / 2, y + 5)
   if (choice.draw) {
     choice.draw(x, y + 41, SLOT_W)
   } else {
