@@ -5,6 +5,8 @@
 //   paused:  endAt is null, left is the ms still to go
 
 export const MAX_TIMERS = 10
+export const MAX_QUICK = 11 // with the Add button, four full rows
+const MAX_RECENT = 20 // more than MAX_QUICK, so hiding quick ones still leaves some
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -105,13 +107,28 @@ export function formatDuration(ms) {
   return parts.join(' ')
 }
 
-// Keypad digits fill in from the right, like a microwave: "530" is 5m 30s.
-export function digitsToParts(digits) {
-  const d = ('000000' + digits).slice(-6)
-  return { h: d.slice(0, 2), m: d.slice(2, 4), s: d.slice(4, 6) }
+// Short enough for a small button: "5 min", "1 hr", "45 sec", or "1:30:00".
+export function formatShort(ms) {
+  const text = formatDuration(ms)
+  return text.split(' ').length > 2 ? formatRemaining(ms) : text
 }
 
-export function digitsToMs(digits) {
-  const { h, m, s } = digitsToParts(digits)
-  return Number(h) * HOUR + Number(m) * MINUTE + Number(s) * SECOND
+export function partsToMs(h, m, s) {
+  return h * HOUR + m * MINUTE + s * SECOND
+}
+
+// Quick and recent timers are plain lists of lengths in ms.
+export const DEFAULT_QUICK = [1, 5, 10, 15, 30, 60].map((min) => min * MINUTE)
+
+export function withQuick(quick, ms) {
+  return quick.concat(ms).sort((a, b) => a - b)
+}
+
+export function withRecent(recent, ms) {
+  return [ms].concat(recent.filter((x) => x !== ms)).slice(0, MAX_RECENT)
+}
+
+// Newest first, leaving out any that already have a quick button.
+export function recentToShow(recent, quick, count) {
+  return recent.filter((ms) => !quick.includes(ms)).slice(0, count)
 }

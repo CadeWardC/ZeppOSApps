@@ -2,7 +2,7 @@ import { afterEach, beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
 
 process.env.TZ = 'America/New_York'
-const { watch, reset, openPage, openFace, texts, tap } = await import('./watch.js')
+const { watch, reset, openPage, openFace, texts, tap, hold, wheel } = await import('./watch.js')
 
 const START = new Date(2026, 0, 5, 15, 40, 0).getTime()
 let page
@@ -66,39 +66,169 @@ test('deleting a timer removes its alarm and only its alarm', async () => {
   assert.deepEqual(alarmTimes(), [10])
 })
 
-test('keypad shows the finish time and starts the timer once', async () => {
+// Drags a wheel by whole numbers, holds still, then lets go.
+function scroll(i, by) {
+  const w = wheel(i)
+  const step = by > 0 ? -60 : 60
+  w.down(w.middle)
+  for (let n = 1; n <= Math.abs(by); n++) {
+    mock.timers.tick(20)
+    w.move(w.middle + n * step)
+  }
+  mock.timers.tick(200)
+  w.up()
+  mock.timers.tick(1000)
+}
+const durations = () => JSON.parse(watch.storage.timers || '[]').map((t) => t.duration / 1000)
+
+test('scrolling sets the length, with a live finish time, and starts once', async () => {
   page = await openPage('new')
-  has('Enter a time')
-  tap('0')
-  for (const d of '1230') tap(d)
-  has('00h 12m 30s')
-  has('Ends 3:52 PM')
-  mock.timers.tick(30000)
-  has('Ends 3:53 PM')
-  tap('start.png')
-  tap('start.png')
+  has('Ends 3:45 PM') // starts at 5 minutes
+  scroll(0, 1)
+  scroll(1, 7)
+  scroll(2, 30)
+  mock.timers.setTime(START)
+  mock.timers.tick(1000)
+  has('Ends 4:52 PM')
+  tap('Start')
+  tap('Start')
+  assert.deepEqual(durations(), [3600 + 12 * 60 + 30])
   assert.equal(watch.alarms.size, 1)
   assert.deepEqual(watch.nav, ['back'])
 })
 
-test('starting with no time entered does nothing', async () => {
+test('wheels go round past zero in both directions', async () => {
   page = await openPage('new')
-  tap('start.png')
+  scroll(1, -6)
+  scroll(2, -1)
+  scroll(2, 3)
+  tap('Start')
+  assert.deepEqual(durations(), [59 * 60 + 2])
+})
+
+test('a flick keeps rolling, and lands on a whole number', async () => {
+  page = await openPage('new')
+  const w = wheel(1)
+  w.down(w.middle)
+  for (let n = 1; n <= 4; n++) {
+    mock.timers.tick(16)
+    w.move(w.middle - n * 30)
+  }
+  w.up()
+  mock.timers.tick(3000)
+  tap('Start')
+  const min = durations()[0] / 60
+  assert.ok(Number.isInteger(min) && min > 8, `${min} min`)
+  const rows = watch.widgets.filter((x) => /^\d\d$/.test(x.o.text) && x.o.h === 60)
+  assert.equal(rows.length, 21)
+  assert.ok(rows.every((x) => (x.o.y - 212) % 60 === 0))
+})
+
+test('tapping a number beside the middle picks it', async () => {
+  page = await openPage('new')
+  const w = wheel(1)
+  w.down(w.middle + 60)
+  w.up()
+  mock.timers.tick(1000)
+  tap('Start')
+  assert.deepEqual(durations(), [360])
+})
+
+test('the crown turns the wheel touched last', async () => {
+  page = await openPage('new')
+  watch.crown(0, -10)
+  watch.crown(0, -10) // 20 degrees clockwise: one minute, 5 degrees kept
+  scroll(2, 1)
+  watch.crown(0, 45)
+  tap('Start')
+  assert.deepEqual(durations(), [6 * 60 + 58])
+  page.onDestroy()
+  assert.equal(watch.crown, null)
+  page = null
+})
+
+test('starting with no time set does nothing', async () => {
+  page = await openPage('new')
+  scroll(1, -5)
+  has('Set a time')
+  tap('Start')
   assert.equal(watch.alarms.size, 0)
+  assert.deepEqual(watch.nav, [])
   assert.equal(watch.toasts.length, 1)
+})
+
+test('adding a quick timer saves it without starting it', async () => {
+  page = await openPage('index')
+  tap('+ Add')
+  assert.deepEqual(watch.nav, ['push page/new'])
+  page.onDestroy()
+
+  page = await openPage('new', 'quick')
+  has('New quick timer')
+  tap('Save') // 5 minutes is there already
+  assert.deepEqual(watch.toasts, ['Already a quick timer'])
+  scroll(1, 2)
+  tap('Save')
+  assert.equal(watch.nav.at(-1), 'back')
+  assert.deepEqual(durations(), [])
+  page.onDestroy()
+
+  page = await openPage('index')
+  tap('7 min')
+  assert.deepEqual(durations(), [420])
+})
+
+test('holding a quick timer removes it, and does not start it', async () => {
+  page = await openPage('index')
+  hold('5 min')
+  mock.timers.tick(250)
+  assert.ok(!texts().includes('5 min'))
+  assert.deepEqual(durations(), [])
+  for (const t of ['1 min', '10 min', '15 min', '30 min', '1 hr']) hold(t)
+  page.onDestroy()
+  page = await openPage('index') // removing all of them does not bring the defaults back
+  assert.ok(!texts().includes('1 min'))
+  has('+ Add')
+})
+
+test('recent timers show newest first, and holding one makes it quick', async () => {
+  const { addTimer } = await import('../timers-app/lib/store.js')
+  const recents = () => {
+    const t = texts()
+    const from = t.indexOf('Recent · hold to save')
+    return from < 0 ? [] : t.slice(from + 1, t.indexOf('Quick timers · hold to remove'))
+  }
+  page = await openPage('index')
+  assert.deepEqual(recents(), [])
+  for (const min of [2, 3, 90, 5, 4, 2]) addTimer(min * 60000)
+  mock.timers.tick(250)
+  assert.deepEqual(recents(), ['2 min', '4 min', '1:30:00']) // 5 min has a quick button
+  hold('4 min')
+  mock.timers.tick(250)
+  assert.deepEqual(recents(), ['2 min', '1:30:00', '3 min'])
+  has('4 min')
+  assert.equal(durations().length, 6)
+})
+
+test('quick timers stop at a full grid', async () => {
+  const { addQuick, loadQuick } = await import('../timers-app/lib/store.js')
+  for (let min = 40; min < 50; min++) addQuick(min * 60000)
+  assert.equal(loadQuick().length, 11)
+  page = await openPage('index')
+  assert.ok(!texts().includes('+ Add'))
 })
 
 test('an open list picks up a timer added on another page', async () => {
   const list = await openPage('index')
   const listWidgets = watch.widgets
   page = await openPage('new')
-  tap('5')
-  tap('start.png')
+  scroll(1, 2)
+  tap('Start')
   page.onDestroy()
   page = list
   watch.widgets = listWidgets
   mock.timers.tick(250)
-  has('0:05')
+  has('7:00')
 })
 
 test('ring page works from a cold start and stops', async () => {

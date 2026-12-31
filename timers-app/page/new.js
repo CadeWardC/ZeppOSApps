@@ -1,90 +1,106 @@
-// Keypad for a custom length, with a live preview of the finish time.
+// Scroll wheels for a custom length, with a live preview of the finish time.
+// Opened with params 'quick', it saves a quick timer instead of starting one.
 import { createWidget, widget, align, prop, setStatusBarVisible } from '@zos/ui'
 import { back, replace } from '@zos/router'
-import { showToast } from '@zos/interaction'
-import { digitsToMs, digitsToParts, formatEnd } from '../lib/timers'
-import { addTimer, finishedTimers } from '../lib/store'
+import { offDigitalCrown, onDigitalCrown, showToast } from '@zos/interaction'
+import { formatEnd, partsToMs } from '../lib/timers'
+import { addQuick, addTimer, finishedTimers } from '../lib/store'
 import { COLOR, W, is24Hour, warnIfNoAlarm } from '../lib/theme'
+import { ROW, createWheel } from '../lib/wheel'
 
-const KEY_W = 118
-const KEY_H = 74
-const KEY_GAP = 8
-const KEYS_X = (W - KEY_W * 3 - KEY_GAP * 2) / 2
-const KEYS_Y = 154
+const COLUMNS = [
+  { unit: 'hr', count: 100, value: 0 },
+  { unit: 'min', count: 60, value: 5 },
+  { unit: 'sec', count: 60, value: 0 },
+]
+const COL_W = 118
+const COL_GAP = 8
+const COLS_X = (W - COL_W * 3 - COL_GAP * 2) / 2
+const MIDDLE = 242
+const WHEEL_H = 260
+const CROWN_STEP = 15 // degrees of crown per number
 
 Page({
-  onInit() {
+  onInit(params) {
     // Start clean every time: the watch may reuse this page object.
-    this.state = { digits: '', display: null, ends: null, ticker: null, leaving: false }
+    this.state = { quick: params === 'quick', wheels: [], focus: 1, turned: 0, ends: null, ticker: null, leaving: false }
     setStatusBarVisible(false)
   },
 
   build() {
     const s = this.state
-    s.display = createWidget(widget.TEXT, {
-      x: 0, y: 34, w: W, h: 68,
-      text: '', text_size: 52, color: COLOR.text,
-      align_h: align.CENTER_H, align_v: align.CENTER_V,
+    const top = MIDDLE - WHEEL_H / 2
+    const bottom = MIDDLE + WHEEL_H / 2
+
+    createWidget(widget.FILL_RECT, {
+      x: COLS_X, y: MIDDLE - ROW / 2, w: W - COLS_X * 2, h: ROW, radius: 24, color: COLOR.card,
     })
+    s.wheels = COLUMNS.map(({ count, value }, i) => createWheel({
+      x: COLS_X + i * (COL_W + COL_GAP), w: COL_W,
+      middle: MIDDLE, height: WHEEL_H, count, value,
+      onFocus: () => {
+        s.focus = i
+        s.turned = 0
+      },
+      onChange: () => this.refresh(),
+    }))
+    // Hide the numbers that have scrolled past the top and bottom.
+    createWidget(widget.FILL_RECT, { x: 0, y: 0, w: W, h: top, color: COLOR.bg })
+    createWidget(widget.FILL_RECT, { x: 0, y: bottom, w: W, h: ROW + 40, color: COLOR.bg })
+
     s.ends = createWidget(widget.TEXT, {
-      x: 0, y: 104, w: W, h: 36,
-      text: '', text_size: 27, color: COLOR.accent,
+      x: 0, y: 26, w: W, h: 46,
+      text: '', text_size: 32, color: COLOR.accent,
       align_h: align.CENTER_H, align_v: align.CENTER_V,
     })
+    COLUMNS.forEach(({ unit }, i) => {
+      createWidget(widget.TEXT, {
+        x: COLS_X + i * (COL_W + COL_GAP), y: 76, w: COL_W, h: 32,
+        text: unit, text_size: 25, color: COLOR.dim,
+        align_h: align.CENTER_H, align_v: align.CENTER_V,
+      })
+    })
+    s.wheels.forEach((wheel) => wheel.listen())
 
-    ;['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach((d, i) => {
-      this.key(i % 3, Math.floor(i / 3), { text: d, click_func: () => this.type(d) })
-    })
-    this.key(0, 3, {
-      normal_src: 'erase.png', press_src: 'erase_press.png',
-      click_func: () => this.set(s.digits.slice(0, -1)),
-      longpress_func: () => this.set(''),
-    })
-    this.key(1, 3, { text: '0', click_func: () => this.type('0') })
-    this.key(2, 3, {
-      normal_src: 'start.png', press_src: 'start_press.png',
-      click_func: () => this.start(),
+    createWidget(widget.BUTTON, {
+      x: 72, y: 388, w: W - 144, h: 84, radius: 42,
+      text: s.quick ? 'Save' : 'Start', text_size: 34, color: COLOR.onAccent,
+      normal_color: COLOR.accent, press_color: COLOR.accentPress,
+      click_func: () => this.done(),
     })
 
+    onDigitalCrown({ callback: (key, degree) => this.crown(degree) })
     this.refresh()
     s.ticker = setInterval(() => this.tick(), 1000)
   },
 
   onDestroy() {
     clearInterval(this.state.ticker)
+    this.state.wheels.forEach((wheel) => wheel.stop())
+    offDigitalCrown()
   },
 
-  key(col, row, options) {
-    const look = options.normal_src
-      ? {}
-      : { radius: 24, text_size: 38, color: COLOR.text, normal_color: COLOR.card, press_color: COLOR.cardPress }
-    createWidget(widget.BUTTON, {
-      x: KEYS_X + col * (KEY_W + KEY_GAP),
-      y: KEYS_Y + row * (KEY_H + KEY_GAP),
-      w: KEY_W, h: KEY_H,
-      ...look,
-      ...options,
-    })
+  // Turns the wheel that was touched last. Clockwise is negative, and counts up.
+  crown(degree) {
+    const s = this.state
+    s.turned -= degree
+    const steps = Math.trunc(s.turned / CROWN_STEP)
+    if (!steps) return
+    s.turned -= steps * CROWN_STEP
+    s.wheels[s.focus].step(steps)
   },
 
-  type(d) {
-    const { digits } = this.state
-    if (digits.length >= 6 || (d === '0' && !digits)) return
-    this.set(digits + d)
-  },
-
-  set(digits) {
-    this.state.digits = digits
-    this.refresh()
+  length() {
+    return partsToMs(...this.state.wheels.map((wheel) => wheel.value()))
   },
 
   refresh() {
     const s = this.state
-    const { h, m, s: sec } = digitsToParts(s.digits)
-    const ms = digitsToMs(s.digits)
+    if (!s.ends) return
+    const ms = this.length()
     const now = Date.now()
-    s.display.setProperty(prop.TEXT, `${h}h ${m}m ${sec}s`)
-    s.ends.setProperty(prop.TEXT, ms ? `Ends ${formatEnd(now + ms, now, is24Hour())}` : 'Enter a time')
+    const ends = ms ? `Ends ${formatEnd(now + ms, now, is24Hour())}` : 'Set a time'
+    s.ends.setProperty(prop.TEXT, s.quick ? 'New quick timer' : ends)
   },
 
   tick() {
@@ -98,15 +114,23 @@ Page({
     this.refresh()
   },
 
-  start() {
-    const ms = digitsToMs(this.state.digits)
-    if (this.state.leaving) return
+  done() {
+    const s = this.state
+    if (s.leaving) return
+    const ms = this.length()
     if (!ms) {
-      showToast({ content: 'Enter a time first' })
+      showToast({ content: 'Set a time first' })
       return
     }
-    this.state.leaving = true
-    warnIfNoAlarm(addTimer(ms))
+    if (s.quick) {
+      if (!addQuick(ms)) {
+        showToast({ content: 'Already a quick timer' })
+        return
+      }
+    } else {
+      warnIfNoAlarm(addTimer(ms))
+    }
+    s.leaving = true
     back()
   },
 })

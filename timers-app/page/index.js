@@ -1,13 +1,27 @@
-// The list of timers, plus one-tap quick starts.
+// The list of timers, plus one-tap recent and quick timers.
 import { createWidget, deleteWidget, widget, align, text_style, prop, setStatusBarVisible } from '@zos/ui'
 import { push, replace } from '@zos/router'
 import { showToast } from '@zos/interaction'
-import { MAX_TIMERS, formatEnd, formatRemaining, isRunning, remaining, sortTimers } from '../lib/timers'
 import {
+  MAX_QUICK,
+  MAX_TIMERS,
+  formatEnd,
+  formatRemaining,
+  formatShort,
+  isRunning,
+  recentToShow,
+  remaining,
+  sortTimers,
+} from '../lib/timers'
+import {
+  addQuick,
   addTimer,
   finishedTimers,
   load,
+  loadQuick,
+  loadRecent,
   pauseTimer,
+  removeQuick,
   removeTimers,
   repairAlarms,
   resumeTimer,
@@ -15,12 +29,14 @@ import {
 } from '../lib/store'
 import { COLOR, W, is24Hour, warnIfNoAlarm } from '../lib/theme'
 
-const QUICK_MINUTES = [1, 5, 10, 15, 30, 60]
+const COLUMNS = 3
+const RECENT_SHOWN = 3 // one row
 
 const MARGIN = 16
 const CARD_W = W - MARGIN * 2
 const CARD_H = 124
 const GAP = 12
+const CHIP_H = 84
 const ICON = 72
 const ICON_GAP = 14 // keeps pause and delete from being mixed up
 
@@ -90,30 +106,68 @@ Page({
     })
     y += 84 + 16
 
-    this.add(widget.TEXT, {
-      x: 0, y, w: W, h: 36,
-      text: 'Quick start', text_size: 26, color: COLOR.dim,
-      align_h: align.CENTER_H, align_v: align.CENTER_V,
-    })
-    y += 36 + 10
+    const quick = loadQuick()
+    const recent = recentToShow(loadRecent(), quick, RECENT_SHOWN)
+    if (recent.length) {
+      y = this.renderChips(y, 'Recent', 'hold to save', recent.map((ms) => this.timerChip(ms, () => {
+        if (addQuick(ms)) showToast({ content: `${formatShort(ms)} saved` })
+        else showToast({ content: `Limit is ${MAX_QUICK} quick timers` })
+      })))
+    }
 
-    const w = (CARD_W - GAP * 2) / 3
-    QUICK_MINUTES.forEach((min, i) => {
-      this.add(widget.BUTTON, {
-        x: Math.round(MARGIN + (i % 3) * (w + GAP)),
-        y: y + Math.floor(i / 3) * (84 + GAP),
-        w: Math.floor(w), h: 84, radius: 28,
-        text: min === 60 ? '1 hr' : `${min} min`, text_size: 30, color: COLOR.text,
-        normal_color: COLOR.card, press_color: COLOR.cardPress,
-        click_func: () => {
-          if (this.hasRoom()) warnIfNoAlarm(addTimer(min * 60000))
-        },
+    const chips = quick.map((ms) => this.timerChip(ms, () => {
+      removeQuick(ms)
+      showToast({ content: `${formatShort(ms)} removed` })
+    }))
+    if (quick.length < MAX_QUICK) {
+      chips.push({
+        text: '+ Add', color: COLOR.accent,
+        click_func: () => push({ url: 'page/new', params: 'quick' }),
       })
-    })
-    y += 2 * 84 + GAP
+    }
+    y = this.renderChips(y, 'Quick timers', 'hold to remove', chips)
 
     // Lets the last row scroll clear of the screen's rounded corners.
     this.add(widget.TEXT, { x: 0, y, w: W, h: 64, text: '' })
+  },
+
+  // Tap to start a timer of this length, or hold for `onHold`.
+  timerChip(ms, onHold) {
+    const text = formatShort(ms)
+    let held = false // letting go after a hold may also count as a tap
+    return {
+      text, color: COLOR.text,
+      text_size: text.length > 7 ? 22 : 30, // room for "10:00:00"
+      longpress_func: () => {
+        if (held) return
+        held = true
+        onHold()
+      },
+      click_func: () => {
+        if (!held && this.hasRoom()) warnIfNoAlarm(addTimer(ms))
+      },
+    }
+  },
+
+  // A heading and a grid of small buttons. Returns the y below them.
+  renderChips(y, title, hint, chips) {
+    this.add(widget.TEXT, {
+      x: 0, y, w: W, h: 36,
+      text: `${title} · ${hint}`, text_size: 24, color: COLOR.dim,
+      align_h: align.CENTER_H, align_v: align.CENTER_V,
+    })
+    y += 36 + 10
+    const w = (CARD_W - GAP * (COLUMNS - 1)) / COLUMNS
+    chips.forEach((chip, i) => {
+      this.add(widget.BUTTON, {
+        x: Math.round(MARGIN + (i % COLUMNS) * (w + GAP)),
+        y: y + Math.floor(i / COLUMNS) * (CHIP_H + GAP),
+        w: Math.floor(w), h: CHIP_H, radius: 28, text_size: 30,
+        normal_color: COLOR.card, press_color: COLOR.cardPress,
+        ...chip,
+      })
+    })
+    return y + Math.ceil(chips.length / COLUMNS) * (CHIP_H + GAP) + 4
   },
 
   hasRoom() {

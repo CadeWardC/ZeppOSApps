@@ -65,9 +65,15 @@ test('countdown text', () => {
   assert.equal(T.formatDuration(45000), '45 sec')
 })
 
-test('keypad digits fill from the right', () => {
-  assert.equal(T.digitsToMs('530'), 5.5 * MIN)
-  assert.equal(T.digitsToMs('90'), 90000)
-  assert.equal(T.digitsToMs('10000'), 60 * MIN)
-  assert.equal(T.digitsToMs(''), 0)
+test('button labels stay short', () => {
+  assert.deepEqual([45000, 5 * MIN, 60 * MIN, 90 * MIN, 90000].map(T.formatShort), ['45 sec', '5 min', '1 hr', '1:30:00', '1:30'])
+})
+
+test('recent list has no repeats and a limit', () => {
+  let list = []
+  for (let i = 1; i <= 30; i++) list = T.withRecent(list, i)
+  list = T.withRecent(list, 25)
+  assert.equal(list.length, 20)
+  assert.deepEqual(list.slice(0, 3), [25, 30, 29])
+  assert.deepEqual(T.recentToShow(list, [25, 29], 2), [30, 28])
 })

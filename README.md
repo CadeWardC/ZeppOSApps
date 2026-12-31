@@ -1,6 +1,6 @@
 # Zepp OS apps for the Amazfit Bip Max
 
-- **`timers-app/`** – Timers. Run up to 10 at once, each showing the time it will finish.
+- **`timers-app/`** – Timers. Run up to 10 at once, each showing the time it will finish. Scroll to set a length, or tap a recent or quick timer.
 - **`watchface/`** – Daily Face. A digital face with weather, heart rate, a step goal, three tiles you can change, and a button for Timers.
 
 ![Simulated screens](docs/screens.png)
@@ -24,6 +24,12 @@ You need a computer with [Node.js](https://nodejs.org) 22.15 or newer, and the w
    npm run install:app
    ```
 4. **Scan it.** In the Zepp app, go to Profile > your watch > Developer Mode > Scan.
+
+## Quick and recent timers
+
+- **Add a quick timer:** tap **+ Add**, scroll to a length and tap **Save**. You can have up to 11.
+- **Remove one:** hold it.
+- **Recent** shows the last three lengths you started that aren't quick timers. Hold one to save it as a quick timer.
 
 ## Add things to the watch face
 

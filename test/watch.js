@@ -23,6 +23,7 @@ export const watch = (globalThis.__watch = {
   sleepScore: 85,
   everyMinute: [],
   sun: [7, 16],
+  crown: null,
 })
 
 class Widget {
@@ -64,7 +65,11 @@ const modules = {
     home: () => watch.nav.push('home'),
     launchApp: (o) => watch.nav.push(`launch ${o.appId} ${o.url}`),
   },
-  '@zos/interaction': { showToast: (o) => watch.toasts.push(o.content) },
+  '@zos/interaction': {
+    showToast: (o) => watch.toasts.push(o.content),
+    onDigitalCrown: (o) => (watch.crown = o.callback),
+    offDigitalCrown: () => (watch.crown = null),
+  },
   '@zos/settings': { getTimeFormat: () => (watch.is24 ? 24 : 12), TIME_FORMAT_24: 24 },
   '@zos/storage': {
     // Like the real one, each instance keeps the copy it first read.
@@ -126,28 +131,49 @@ globalThis.getApp = () => app
 export function reset() {
   Object.assign(watch, {
     widgets: [], alarms: new Map(), storage: {}, nav: [], toasts: [], buzzes: 0,
-    is24: false, alarmsWork: true, nextAlarm: 1, editSlots: {}, sleepScore: 85, everyMinute: [], sun: [7, 16],
+    is24: false, alarmsWork: true, nextAlarm: 1, editSlots: {}, sleepScore: 85, everyMinute: [], sun: [7, 16], crown: null,
   })
 }
 
 let loads = 0
-async function open(file, register) {
+async function open(file, register, params) {
   let page
   globalThis[register] = (options) => (page = options)
   await import(pathToFileURL(path.join(ROOT, file)).href + '?' + loads++)
   watch.widgets = []
-  page.onInit()
+  page.onInit(params)
   page.build()
   return page
 }
 
-export const openPage = (name) => open(`timers-app/page/${name}.js`, 'Page')
+export const openPage = (name, params) => open(`timers-app/page/${name}.js`, 'Page', params)
 export const openFace = () => open('watchface/watchface/index.js', 'WatchFace')
 
 export const texts = () => watch.widgets.map((w) => w.o.text).filter(Boolean)
 
-export function tap(match) {
+function button(match) {
   const w = watch.widgets.find((x) => x.type === 'BUTTON' && (x.o.text === match || x.o.normal_src === match))
   if (!w) throw new Error(`no button "${match}" in: ${texts().join(' | ')}`)
-  w.o.click_func()
+  return w
+}
+
+export const tap = (match) => button(match).o.click_func()
+
+// Holds a button, then lets go, which may count as a tap too.
+export function hold(match) {
+  const { longpress_func, click_func } = button(match).o
+  longpress_func()
+  click_func()
+}
+
+// A scroll wheel on the new timer page: 0 is hours, 1 minutes, 2 seconds.
+export function wheel(i) {
+  const { on, o } = watch.widgets.filter((w) => w.on?.MOVE)[i]
+  const x = o.x + o.w / 2
+  return {
+    down: (y) => on.CLICK_DOWN({ x, y }),
+    move: (y) => on.MOVE({ x, y }),
+    up: (y) => on.CLICK_UP({ x, y }),
+    middle: o.y + o.h / 2,
+  }
 }

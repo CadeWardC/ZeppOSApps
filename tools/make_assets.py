@@ -404,20 +404,10 @@ def make_app():
     def cross(i):
         i.line([(26, 26), (46, 46)], 5, GREY); i.line([(46, 26), (26, 46)], 5, GREY)
 
-    def erase(i):
-        i.poly([(37, 37), (51, 22), (83, 22), (83, 52), (51, 52)], WHITE)
-        hole = CARD
-        i.line([(59, 30), (73, 44)], 4, hole); i.line([(73, 30), (59, 44)], 4, hole)
-
-    def start(i):
-        i.poly([(48, 19), (48, 55), (78, 37)], INK)
-
     button, press = (52, 55, 61), (84, 88, 96)
     pair("pause", pause, 72, 72, button, press, 36)
     pair("play", play, 72, 72, AMBER, AMBER_DARK, 36)
     pair("delete", cross, 72, 72, button, press, 36)
-    pair("erase", erase, 118, 74, CARD, CARD_PRESS, 24)
-    pair("start", start, 118, 74, AMBER, AMBER_DARK, 24)
 
     b = Icon(96)
     b.circle(48, 16, 6, AMBER); b.circle(48, 40, 24, AMBER); b.rect(24, 40, 72, 68, AMBER)
